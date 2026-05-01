@@ -1,0 +1,65 @@
+# registry.yaml
+# Skill registry for research-audit-loop-skills v0.1.0
+# Schema mirrors agent-creator-agent and openai-cookbook conventions.
+
+version: 0.1.0
+spec: agentskills.io
+agents_md_spec: agents.md (Linux Foundation Agentic AI Foundation)
+
+skills:
+  - name: zero-context-audit
+    path: skills/zero_context_audit/SKILL.md
+    description: >
+      Audit a synthesis artifact (research report, plan, code generation)
+      for fabrications using a different-family model spawned with no
+      parent context. Marks every citation, repo, and command as
+      VERIFIED, WRONG, UNVERIFIABLE, or LIKELY FABRICATED. Produces a
+      structured audit report.
+    license: Apache-2.0
+    compatibility:
+      - claude-code
+      - codex-cli
+      - cursor
+      - aider
+      - continue-dev
+      - notebooklm
+      - claude-project
+      - custom-gem
+      - custom-gpt
+    sub_agent_default:
+      model_type: deepseek_v4_pro
+      family: deepseek
+      effort: medium
+      loop_bound: { type: count, count: 1 }
+
+  - name: research-loop
+    path: skills/research_loop/SKILL.md
+    description: >
+      Walk a named corpus overnight to find specific items defined in a
+      target manifest. Dispatches cheap routed models for chunked
+      synthesis, checkpoints findings between chunks, and audits the
+      consolidated output with zero-context-audit on completion.
+      Designed for cost-bounded long-horizon runs.
+    license: Apache-2.0
+    compatibility:
+      - claude-code
+      - codex-cli
+      - cursor
+      - aider
+      - continue-dev
+    sub_agent_default:
+      model_type: kimi_k2_thinking
+      family: moonshot
+      effort: high
+      loop_bound: { type: cost_usd, cost_usd: 5.00 }
+
+# References folder index. Resolved at runtime by skills as needed.
+references:
+  - path: references/audit_pattern_origin.md
+  - path: references/scope_limiting_libraries.md
+  - path: references/dispatch_via_or.md
+  - path: references/cost_mechanics.md
+
+# Build artifacts under build/ are NOT included in the text bundle.
+build_artifacts:
+  - path: build/PRIVACY_BLOCKLIST.md

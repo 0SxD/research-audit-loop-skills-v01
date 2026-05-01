@@ -1,0 +1,45 @@
+.env.*
+node_modules/
+.claude/
+*.log
+*.pkl
+*.joblib
+*.h5
+*.onnx
+*.ckpt
+.ipynb_checkpoints/
+
+# Build outputs
+dist/*.zip
+dist/*.tar.gz
+
+# Local environment
+.env
+.envrc
+*.local
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor noise
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python noise (loop runner future)
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Loop runtime artifacts (not committed)
+packets/*/findings.jsonl
+packets/*/checkpoint.json
+packets/*/dispatch_log.json
