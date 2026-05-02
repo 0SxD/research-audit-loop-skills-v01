@@ -1,121 +1,86 @@
-> **Status: Evaluation window (private under 0SxD).** This repository is staged
-> for evaluation review. License terms in LICENSE govern; contents may move,
-> change, or be withdrawn. See LICENSE before any use.
+# research-audit-loop-skills-v01
 
-# research-audit-loop-skills
-
-Two composable skills for compound research workflows:
-
-1. **zero_context_audit** checks any synthesis output (research report, plan,
-   code generation) for fabrications using a different-family model spawned
-   with no parent context.
-2. **research_loop** walks a named corpus overnight to find specific items
-   defined in a target manifest. Pairs with the audit skill for verification.
-
-Conformant to the AGENTS.md spec (Linux Foundation Agentic AI Foundation) and
-the Agent Skills spec (Anthropic, agentskills.io).
+Two composable skills for compound research workflows: zero-context fabrication auditing and overnight corpus traversal with target manifests.
 
 ## Status
 
-v0.1.0. First public ship. Apache-2.0 for code, CC-BY-4.0 for documentation.
-See `LICENSE` and `LICENSE-DOCS`.
+Stable (v0.1.0). Maintained by Sage / 0SxD as part of an ongoing research portfolio focused on prompt engineering, agent skills, and LLM evaluation.
 
-## What it does
+## What this is
 
-Compound research workflows fail in one of two ways. The synthesizer
-hallucinates citations, repos, or commands. The traversal misses items
-that a more careful pass would find. This bundle addresses both:
+Compound research workflows fail in one of two ways: the synthesizer hallucinates citations, repos, or commands; or the traversal misses items that a more careful pass would catch. This bundle addresses both failure modes with two composable skills. The `zero_context_audit` skill dispatches a different-family model with no parent context to check any synthesis output against a structured rubric, marking each claim as VERIFIED, WRONG, UNVERIFIABLE, or LIKELY FABRICATED. The `research_loop` skill walks a named corpus overnight against a target manifest, dispatches cheap routed models for chunked synthesis, checkpoints findings to disk, and produces a deduplicated finding list with provenance. Both skills are conformant to the AGENTS.md spec (Linux Foundation Agentic AI Foundation) and the Anthropic Agent Skills spec.
 
-- The audit skill catches fabrications. A different-family model receives
-  only the artifact and a structured rubric. It marks each citation,
-  repo, and command as VERIFIED, WRONG, UNVERIFIABLE, or LIKELY
-  FABRICATED. No hand-waving.
-- The research loop walks a corpus with a target manifest, dispatches
-  cheap routed models for chunked synthesis, checkpoints to disk between
-  chunks, and produces a deduplicated finding list with provenance.
-  Built to run overnight on a cost ceiling.
+## Approach
 
-Both skills assume an OpenRouter shell-out dispatch path is available.
-The bundle ships a reference implementation at
-`references/dispatch_via_or.md` that any host can adapt.
+- Zero-context audit: different-family model receives only the artifact and a rubric; no conversation history
+- Research loop: corpus defined in a target manifest; chunk-by-chunk synthesis; cost-ceiling aware; checkpointed
+- OpenRouter shell-out dispatch: reference implementation at `references/dispatch_via_or.md`
+- Two consumption tracks: Track A1 (clone + AI coding environment) and Track A2 (text bundle for NotebookLM / Claude Project)
+- Verification gate: `scripts/verify_self.sh` runs on every push; must pass before merge
 
-## How to use
+## Layout
 
-### Track A1, GitHub repo (Claude Code, Codex, Cursor, Aider, Continue.dev)
+- `skills/zero_context_audit/` - audit skill: SKILL.md, rubric templates, dispatch instructions
+- `skills/research_loop/` - research loop skill: SKILL.md, target manifest schema (v0.2.0, spec-only)
+- `references/` - dispatch_via_or.md (OpenRouter dispatch), cost_mechanics.md, scope_limiting_libraries.md
+- `packets/` - workstream-specific target manifests and PROCEED.md boot prompt
+- `scripts/` - verify_self.sh, pack_text_bundle.sh
+- `build/` - packed text bundles (gitignored outputs)
+- `dist/` - release artifacts
+- `AGENTS.md` - machine-readable skill declaration for AI coding environments
+- `NOTICES.md` - upstream lineage and attribution
 
-```
-git clone https://github.com/0SxD/research-audit-loop-skills.git
-cd research-audit-loop-skills
+## Usage / How to read this
+
+### Track A1 - GitHub repo (Claude Code, Codex, Cursor, Aider, Continue.dev)
+
+```bash
+git clone https://github.com/0SxD/research-audit-loop-skills-v01.git
+cd research-audit-loop-skills-v01
 bash scripts/verify_self.sh
 ```
 
-Open the repo in your AI coding environment. The agent reads `AGENTS.md`
-on its own and proceeds through the skills.
+Open the repo in your AI coding environment. The agent reads `AGENTS.md` and proceeds through the skills.
 
-### Track A2, text bundle (NotebookLM, Claude project, custom Gem, custom GPT)
+### Track A2 - text bundle (NotebookLM, Claude Project, custom Gem)
 
-```
-cd research-audit-loop-skills
+```bash
+cd research-audit-loop-skills-v01
 bash scripts/pack_text_bundle.sh
 ```
 
-Output: `dist/research-audit-loop-skills-v0.1.0-text-bundle.zip`. Drag and
-drop into your host. Then paste the prompt from `packets/PROCEED.md` to
-start the multi-turn setup.
+Output: `dist/research-audit-loop-skills-v0.1.0-text-bundle.zip`. Drag into your host, then paste the prompt from `packets/PROCEED.md` to start the multi-turn setup.
 
-## Quick start: zero_context_audit
+### Quick start: zero_context_audit
 
-```
-1. Place the artifact to audit at <path>.
+1. Place the artifact to audit at `<path>`.
 2. Choose an auditor model from a different family than the synthesizer.
-3. Render the audit prompt template from skills/zero_context_audit/SKILL.md.
+3. Render the audit prompt template from `skills/zero_context_audit/SKILL.md`.
 4. Dispatch the auditor with prompt + artifact. Capture clean text output.
 5. Parse the output: CHECK 1, CHECK 2, ..., OVERALL FINDINGS.
 6. Halt the workflow if any item is marked LIKELY FABRICATED.
-```
 
-## Quick start: research_loop
+### Quick start: research_loop
 
-```
-1. Define a target manifest at packets/<workstream>/targets.yaml.
-   Each target has: id, description, exemplar, accept criteria, reject criteria.
-2. Define the corpus: filesystem path, document IDs, repo URLs, or
-   knowledge base IDs.
-3. Run scripts/run_research_loop.sh (deferred to v0.2.0; see SKILL.md spec).
-4. Loop dispatches synthesizer per chunk, audits per chunk, checkpoints
-   findings to packets/<workstream>/findings.jsonl.
-5. On completion, audit the consolidated findings file with
-   zero_context_audit.
-```
+1. Define a target manifest at `packets/<workstream>/targets.yaml`.
+2. Define the corpus: filesystem path, document IDs, repo URLs, or knowledge base IDs.
+3. Run `scripts/run_research_loop.sh` (deferred to v0.2.0 runner; see SKILL.md spec for manual steps).
+4. Loop dispatches synthesizer per chunk, audits per chunk, checkpoints findings.
+5. Audit the consolidated findings file with zero_context_audit on completion.
 
-## Citations
+## Prior art and citations
 
-This bundle composes (does not copy) from the following Tier-1 sources:
-
-- agents.md, Linux Foundation Agentic AI Foundation.
-- agentskills.io, Anthropic.
-- Outlines, arXiv:2305.14457, github.com/normal-computing/outlines.
-- LMQL, arXiv:2212.12610, github.com/eth-sri/lmql.
-- Guidance, github.com/microsoft/guidance.
-- Guardrails AI, github.com/guardrails-ai/guardrails.
-- Gorilla, arXiv:2305.15334, github.com/ShishirPatil/gorilla.
-- SelfCheckGPT, arXiv:2303.08896, github.com/potsawee/selfcheckgpt.
-- Constitutional AI, arXiv:2212.08073, Anthropic.
+- AGENTS.md spec (Linux Foundation Agentic AI Foundation)
+- Anthropic Skills spec / agentskills.io
+- SelfCheckGPT, arXiv:2303.08896, github.com/potsawee/selfcheckgpt
+- Constitutional AI, arXiv:2212.08073, Anthropic
 
 Full upstream lineage in `NOTICES.md`.
 
 ## License
 
-Code: Apache-2.0. Documentation: CC-BY-4.0. Copyright 2026 0SxD.
+Code: Apache-2.0. Documentation: CC-BY-4.0. Copyright (c) 2026 Sage / 0SxD
 
-## Contributing
+## Notes
 
-See `CONTRIBUTING.md`. Pull requests and issues welcome. The repo runs
-`scripts/verify_self.sh` on every push and PR; the gate must pass before
-merge.
-
-## Versioning
-
-SemVer 2.0.0 plus Conventional Commits. Annotated tags.
-
-End README.
+This repo is part of an active R&D portfolio. Content may move, change, or be withdrawn. Issues and PRs welcome but reviews are best-effort.
